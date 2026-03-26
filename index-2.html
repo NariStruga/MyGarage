@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Garage">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>Garage</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ IMAGE VIEWER ============ -->
+<div class="img-viewer" id="imgViewer" onclick="closeViewer()">
+  <button class="img-viewer-close" onclick="event.stopPropagation();closeViewer()">&times;</button>
+  <img id="imgViewerSrc" src="" alt="" onclick="event.stopPropagation()">
+</div>
+
+<!-- ============ CONFIRM DIALOG ============ -->
+<div class="dialog-overlay" id="dialogOverlay" onclick="if(event.target===this)closeDialog()">
+  <div class="dialog">
+    <h3 id="dialogTitle">Löschen?</h3>
+    <p id="dialogMsg">Dieser Eintrag wird unwiderruflich gelöscht.</p>
+    <div class="dialog-actions">
+      <button class="btn btn-secondary" onclick="closeDialog()">Abbrechen</button>
+      <button class="btn btn-danger" id="dialogConfirm">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast"></div>
+
+<!-- ======================================================== -->
+<!-- PAGE: HOME (Garage Übersicht)                            -->
+<!-- ======================================================== -->
+<div class="page active" id="pageHome">
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <h1>Deine Garage</h1>
+        <p class="text-dim text-sm" id="homeSubtitle"></p>
+      </div>
+    </div>
+
+    <!-- Install Banner -->
+    <div class="install-banner" id="installBanner">
+      <div class="install-banner-text">
+        <p>App installieren</p>
+        <span>Zum Homescreen hinzufügen</span>
+      </div>
+      <button class="btn btn-primary btn-sm" id="installBtn">Installieren</button>
+      <button class="install-close" id="installClose">&times;</button>
+    </div>
+
+    <div id="carList"></div>
+
+    <div class="empty-state" id="emptyHome">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2.7-3.6A2 2 0 0013.7 5H10.3a2 2 0 00-1.6.8L6 9l-2.5 1.1C2.7 10.7 2 11.5 2 12.4V16c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+      <h3>Noch keine Autos</h3>
+      <p>Füge dein erstes Fahrzeug hinzu und behalte den Überblick.</p>
+      <button class="btn btn-primary" onclick="navTo('addCar')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Auto hinzufügen
+      </button>
+    </div>
+
+    <button class="btn btn-primary btn-block mt-20" id="addCarBtn" onclick="navTo('addCar')" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Auto hinzufügen
+    </button>
+  </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- PAGE: ADD / EDIT CAR                                     -->
+<!-- ======================================================== -->
+<div class="page" id="pageAddCar">
+  <div class="container">
+    <div class="page-header">
+      <button class="back-btn" onclick="navTo('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Zurück
+      </button>
+      <h1 id="addCarTitle">Auto hinzufügen</h1>
+    </div>
+
+    <input type="hidden" id="carEditId">
+
+    <div class="form-group">
+      <label>Name / Bezeichnung</label>
+      <input type="text" class="form-input" id="carName" placeholder="z.B. Mein BMW">
+    </div>
+    <div class="form-group">
+      <label>Modell</label>
+      <input type="text" class="form-input" id="carModel" placeholder="z.B. 320d Touring">
+    </div>
+    <div class="form-group">
+      <label>Baujahr</label>
+      <input type="number" class="form-input" id="carYear" placeholder="z.B. 2021" inputmode="numeric">
+    </div>
+
+    <div class="form-group">
+      <label>Foto</label>
+      <div class="img-preview-grid" id="carImgPreview"></div>
+      <div class="img-upload-area" id="carImgUpload">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <p>Foto hochladen</p>
+      </div>
+      <input type="file" accept="image/*" id="carImgInput" style="display:none">
+    </div>
+
+    <button class="btn btn-primary btn-block" id="saveCarBtn" onclick="saveCar()">Speichern</button>
+    <button class="btn btn-danger btn-block mt-12" id="deleteCarBtn" style="display:none">Auto löschen</button>
+  </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- PAGE: CAR DETAIL                                         -->
+<!-- ======================================================== -->
+<div class="page" id="pageCarDetail">
+  <div class="container">
+    <div class="page-header">
+      <button class="back-btn" onclick="navTo('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Garage
+      </button>
+      <button class="btn-icon" id="editCarBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>
+    </div>
+
+    <div id="carDetailHeader"></div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="fuel" onclick="switchTab('fuel')">Tanken</button>
+      <button class="tab" data-tab="service" onclick="switchTab('service')">Wartung</button>
+    </div>
+
+    <!-- FUEL TAB -->
+    <div id="tabFuel">
+      <div class="stats-row" id="fuelStats"></div>
+      <div class="section-title">
+        <h2>Tankfüllungen</h2>
+        <button class="btn btn-primary btn-sm" onclick="navTo('addFuel')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Neu
+        </button>
+      </div>
+      <div id="fuelList"></div>
+      <div class="empty-state" id="emptyFuel" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 22V6a2 2 0 012-2h6a2 2 0 012 2v16"/><path d="M13 10h4a2 2 0 012 2v10"/><path d="M21 6l-2 2"/><circle cx="21" cy="4" r="2"/></svg>
+        <h3>Keine Tankeinträge</h3>
+        <p>Erfasse deine erste Tankfüllung.</p>
+      </div>
+    </div>
+
+    <!-- SERVICE TAB -->
+    <div id="tabService" style="display:none">
+      <div class="stats-row" id="serviceStats"></div>
+      <div class="section-title">
+        <h2>Wartungen</h2>
+        <button class="btn btn-primary btn-sm" onclick="navTo('addService')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Neu
+        </button>
+      </div>
+      <div id="serviceList"></div>
+      <div class="empty-state" id="emptyService" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+        <h3>Keine Wartungen</h3>
+        <p>Erfasse deine erste Wartung oder Reparatur.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- PAGE: ADD / EDIT FUEL                                    -->
+<!-- ======================================================== -->
+<div class="page" id="pageAddFuel">
+  <div class="container">
+    <div class="page-header">
+      <button class="back-btn" onclick="navTo('carDetail')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Zurück
+      </button>
+      <h1 id="addFuelTitle">Tankfüllung</h1>
+    </div>
+
+    <input type="hidden" id="fuelEditId">
+
+    <div class="form-group">
+      <label>Datum</label>
+      <input type="date" class="form-input" id="fuelDate">
+    </div>
+    <div class="form-group">
+      <label>Liter</label>
+      <input type="number" step="0.01" class="form-input" id="fuelLiters" placeholder="z.B. 45.5" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label>Preis (€)</label>
+      <input type="number" step="0.01" class="form-input" id="fuelPrice" placeholder="z.B. 78.90" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label>Kilometerstand</label>
+      <input type="number" class="form-input" id="fuelMileage" placeholder="z.B. 54320" inputmode="numeric">
+    </div>
+
+    <button class="btn btn-primary btn-block" onclick="saveFuel()">Speichern</button>
+    <button class="btn btn-danger btn-block mt-12" id="deleteFuelBtn" style="display:none">Eintrag löschen</button>
+  </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- PAGE: ADD / EDIT SERVICE                                 -->
+<!-- ======================================================== -->
+<div class="page" id="pageAddService">
+  <div class="container">
+    <div class="page-header">
+      <button class="back-btn" onclick="navTo('carDetail')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Zurück
+      </button>
+      <h1 id="addServiceTitle">Wartung</h1>
+    </div>
+
+    <input type="hidden" id="serviceEditId">
+
+    <div class="form-group">
+      <label>Titel</label>
+      <input type="text" class="form-input" id="serviceTitle" placeholder="z.B. Ölwechsel">
+    </div>
+    <div class="form-group">
+      <label>Datum</label>
+      <input type="date" class="form-input" id="serviceDate">
+    </div>
+    <div class="form-group">
+      <label>Kosten (€)</label>
+      <input type="number" step="0.01" class="form-input" id="serviceCost" placeholder="z.B. 249.90" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label>Notizen</label>
+      <textarea class="form-input" id="serviceNotes" placeholder="Optionale Notizen..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Fotos / Belege</label>
+      <div class="img-preview-grid" id="serviceImgPreview"></div>
+      <div class="img-upload-area" id="serviceImgUpload">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <p>Fotos hochladen</p>
+      </div>
+      <input type="file" accept="image/*" multiple id="serviceImgInput" style="display:none">
+    </div>
+
+    <button class="btn btn-primary btn-block" onclick="saveService()">Speichern</button>
+    <button class="btn btn-danger btn-block mt-12" id="deleteServiceBtn" style="display:none">Eintrag löschen</button>
+  </div>
+</div>
+
+<!-- ============ BOTTOM NAV ============ -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-item active" data-nav="home" onclick="navTo('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Garage
+  </button>
+  <button class="nav-item" data-nav="addCar" onclick="navTo('addCar')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Hinzufügen
+  </button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
